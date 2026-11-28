@@ -203,6 +203,8 @@ function platformDumperDir(workDir) {
 function findWin32Objdump() {
     const candidates = [
         process.env.MINGW_BIN ? join(process.env.MINGW_BIN, 'llvm-objdump.exe') : undefined,
+        'C:\\msys64\\ucrt64\\bin\\llvm-objdump.exe',
+        'C:\\tools\\msys64\\ucrt64\\bin\\llvm-objdump.exe',
         'C:\\msys64\\mingw64\\bin\\llvm-objdump.exe',
         'C:\\tools\\msys64\\mingw64\\bin\\llvm-objdump.exe',
     ].filter(Boolean);

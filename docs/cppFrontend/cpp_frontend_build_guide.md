@@ -200,7 +200,7 @@ docker run --platform linux/amd64 -it \
 
 ## 4. macOS（本机）
 
-适用于在 **macOS 12+**（Monterey 及更新）上本机构建。仓库 CI 在 **`macos-14` + Homebrew `llvm@19`** 上验证；本地推荐与 CI 对齐。
+适用于在 **macOS 12+**（Monterey 及更新）上本机构建。仓库 CI 在 **`macos-15` + Homebrew `llvm@19`** 上验证；本地推荐与 CI 对齐。
 
 ### 4.0 macOS Checklist
 
@@ -217,7 +217,7 @@ docker run --platform linux/amd64 -it \
 | 8. 验证 TS 集成（可选） | `npm run testonce` | 含 `tests/unit/cppCore/**` 的 Vitest 用例通过 |
 
 **Apple Silicon（M 系列）** 与 **Intel** 本机构建步骤相同；Homebrew 前缀分别为 **`/opt/homebrew`** 与 **`/usr/local`**。  
-**npm 预编译平台包**仅发布 **`darwin-arm64`**（CI 在 `macos-14` runner 上构建，见 [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml)）；**不提供 `darwin-x64` 包**。Intel Mac 需在本地执行 **`npm run build:cpp`** 从源码编译 addon（`packPlatformCxxPackage.js` 的 `PLATFORM_OS_CPU` 亦未包含 `darwin-x64`）。
+**npm 预编译平台包**仅发布 **`darwin-arm64`**（CI 在 `macos-15` runner 上构建，见 [`.github/workflows/npm-publish.yml`](../../.github/workflows/npm-publish.yml)）；**不提供 `darwin-x64` 包**。Intel Mac 需在本地执行 **`npm run build:cpp`** 从源码编译 addon（`packPlatformCxxPackage.js` 的 `PLATFORM_OS_CPU` 亦未包含 `darwin-x64`）。
 
 ### 4.1 推荐软件包（Homebrew）
 
@@ -414,54 +414,56 @@ npm run test:cpp    # 可选
 
 ## 6. Windows（MSYS2 + PowerShell，推荐，与 CI 一致）
 
-仓库 **GitHub Actions**（`windows-2022`）采用：**MSYS2 MinGW64 安装 LLVM / Clang / CMake / Ninja**，在 **PowerShell** 中执行 **`npm install`** 与 **`npm run build:cpp`**（不在 MSYS shell 内跑 Node 构建，以避免 FlatBuffers 等在非 `C:` 盘路径下解压异常）。本地推荐同一流程。
+仓库 **GitHub Actions**（`windows-2022`）采用：**MSYS2 UCRT64 安装 LLVM / Clang / CMake / Ninja**，在 **PowerShell** 中执行 **`npm install`** 与 **`npm run build:cpp`**（不在 MSYS shell 内跑 Node 构建，以避免 FlatBuffers 等在非 `C:` 盘路径下解压异常）。本地推荐同一流程。
+
+说明：MSYS2 已弃用 **MINGW64**（msvcrt）；CI 与文档默认 **UCRT64**（ucrt + GCC/libstdc++）。仍可用 CLANG64，见 [§6.4](#64-clang64--遗留-mingw64)。
 
 ### 6.0 Windows Checklist（MSYS2 路线）
 
 | 步骤 | 环境 | 动作 | 成功标志 |
 |------|------|------|----------|
-| 1 | — | 安装 [MSYS2](https://www.msys2.org/)（默认 `C:\msys64`） | 存在 `C:\msys64\mingw64.exe` |
-| 2 | **MINGW64** | [§6.1](#61-mingw64安装依赖) `pacman` 安装 LLVM 等 | `/mingw64/bin/llvm-config.exe --version` |
-| 3 | **MINGW64** | [§6.2](#62-解析-llvm_dir--clang_dir) 导出 Windows 风格路径 | `$env:LLVM_DIR` 在 PowerShell 中可 `Test-Path` |
+| 1 | — | 安装 [MSYS2](https://www.msys2.org/)（默认 `C:\msys64`） | 存在 `C:\msys64\ucrt64.exe` |
+| 2 | **UCRT64** | [§6.1](#61-ucrt64安装依赖) `pacman` 安装 LLVM 等 | `/ucrt64/bin/llvm-config.exe --version` |
+| 3 | **UCRT64** | [§6.2](#62-解析-llvm_dir--clang_dir) 导出 Windows 风格路径 | `$env:LLVM_DIR` 在 PowerShell 中可 `Test-Path` |
 | 4 | **PowerShell** | 安装 Node.js、`git clone`、`npm install` | `node_modules\node-api-headers` 存在 |
-| 5 | **PowerShell** | 将 MinGW `bin`  prepend 到 `PATH` 后 `npm run build:cpp` | `packages\cxx-ast-parser\dumper\astJsonDumper.node` 存在 |
+| 5 | **PowerShell** | 将 UCRT `bin` prepend 到 `PATH` 后 `npm run build:cpp` | `packages\cxx-ast-parser\dumper\astJsonDumper.node` 存在 |
 | 6 | **PowerShell**（可选） | `npm run test:cpp` | GTest 通过 |
 
-### 6.1 MinGW64：安装依赖
+### 6.1 UCRT64：安装依赖
 
-打开 **「MSYS2 MinGW x64」** 终端（`mingw64.exe`），执行：
+打开 **「MSYS2 UCRT64」** 终端（`ucrt64.exe`），执行：
 
 ```bash
 pacman -Syu
 pacman -S --needed \
   git \
-  mingw-w64-x86_64-llvm \
-  mingw-w64-x86_64-clang \
-  mingw-w64-x86_64-clang-tools-extra \
-  mingw-w64-x86_64-cmake \
-  mingw-w64-x86_64-ninja \
-  mingw-w64-x86_64-libxml2 \
-  mingw-w64-x86_64-libiconv \
-  mingw-w64-x86_64-xz
+  mingw-w64-ucrt-x86_64-llvm \
+  mingw-w64-ucrt-x86_64-clang \
+  mingw-w64-ucrt-x86_64-clang-tools-extra \
+  mingw-w64-ucrt-x86_64-cmake \
+  mingw-w64-ucrt-x86_64-ninja \
+  mingw-w64-ucrt-x86_64-libxml2 \
+  mingw-w64-ucrt-x86_64-libiconv \
+  mingw-w64-ucrt-x86_64-xz
 ```
 
 验证：
 
 ```bash
-/mingw64/bin/llvm-config --version
-/mingw64/bin/clang++ --version
+/ucrt64/bin/llvm-config --version
+/ucrt64/bin/clang++ --version
 ```
 
-说明：**不必**在 MSYS2 内安装 `mingw-w64-x86_64-nodejs`；Node 使用 Windows 侧官方安装包即可（与 CI 一致）。
+说明：**不必**在 MSYS2 内安装 Node；Node 使用 Windows 侧官方安装包即可（与 CI 一致）。
 
 ### 6.2 解析 LLVM_DIR / Clang_DIR
 
-仍在 **MINGW64** shell 中，将 CMake 包目录转为 Windows 路径并写入后续 PowerShell 可用的形式（与 CI `Resolve Windows LLVM cmake dirs` 步骤相同）：
+仍在 **UCRT64** shell 中，将 CMake 包目录转为 Windows 路径并写入后续 PowerShell 可用的形式（与 CI `Resolve Windows LLVM cmake dirs` 步骤相同）：
 
 ```bash
-llvm_dir_win=$(cygpath -m "$(dirname "$(find /mingw64 -name LLVMConfig.cmake | head -1)")")
-clang_dir_win=$(cygpath -m "$(dirname "$(find /mingw64 -name ClangConfig.cmake | head -1)")")
-mingw_bin_win=$(cygpath -m /mingw64/bin)
+llvm_dir_win=$(cygpath -m "$(dirname "$(find /ucrt64 -name LLVMConfig.cmake | head -1)")")
+clang_dir_win=$(cygpath -m "$(dirname "$(find /ucrt64 -name ClangConfig.cmake | head -1)")")
+mingw_bin_win=$(cygpath -m /ucrt64/bin)
 echo "LLVM_DIR=$llvm_dir_win"
 echo "Clang_DIR=$clang_dir_win"
 echo "MINGW_BIN=$mingw_bin_win"
@@ -470,13 +472,13 @@ echo "MINGW_BIN=$mingw_bin_win"
 在 **PowerShell** 中设置（将上一步输出代入；MSYS 非默认盘符时设置 **`MSYS2_ROOT`**，例如 `D:\msys64`）：
 
 ```powershell
-$env:LLVM_DIR = 'C:/msys64/mingw64/lib/cmake/llvm'      # 示例，以 cygpath 输出为准
-$env:Clang_DIR = 'C:/msys64/mingw64/lib/cmake/clang'
-$env:MINGW_BIN = 'C:/msys64/mingw64/bin'
+$env:LLVM_DIR = 'C:/msys64/ucrt64/lib/cmake/llvm'      # 示例，以 cygpath 输出为准
+$env:Clang_DIR = 'C:/msys64/ucrt64/lib/cmake/clang'
+$env:MINGW_BIN = 'C:/msys64/ucrt64/bin'
 $env:PATH = "$env:MINGW_BIN;$env:PATH"
 ```
 
-`buildCpp.js` 也会根据 **`MSYS2_ROOT`**、**`MINGW_PREFIX`**（如 `/mingw64`）及 `C:\msys64\mingw64` 等自动探测；非默认安装路径时建议显式设置 **`LLVM_DIR`**。
+`buildCpp.js` 也会根据 **`MSYS2_ROOT`**、**`MINGW_PREFIX`**（如 `/ucrt64`）及 `C:\msys64\ucrt64` 等自动探测；非默认安装路径时建议显式设置 **`LLVM_DIR`**。
 
 ### 6.3 PowerShell：构建
 
@@ -488,9 +490,10 @@ npm run build:cpp
 
 此路线下 **`ninja`** 通常在 `MINGW_BIN` 中，CMake 使用 **Ninja + Release**，产物路径稳定。
 
-### 6.4 UCRT64 / Clang64 环境
+### 6.4 CLANG64 / 遗留 MINGW64
 
-若使用 **UCRT64** 或 **Clang64**，将 [§6.1](#61-mingw64安装依赖) 中包名前缀改为 **`mingw-w64-ucrt-x86_64-*`** 或 **`mingw-w64-clang-x86_64-*`**，并在对应环境中执行 `pacman`；**`MINGW_PREFIX`** 分别为 `/ucrt64`、`/clang64`。构建仍在 **PowerShell** 中完成，且 **`PATH`** 需指向对应环境的 `bin`（如 `C:\msys64\ucrt64\bin`）。
+- **CLANG64**：包名前缀改为 **`mingw-w64-clang-x86_64-*`**，前缀 **`/clang64`**（如 `C:\msys64\clang64\bin`）。
+- **MINGW64**（已弃用）：包名前缀 **`mingw-w64-x86_64-*`**，前缀 **`/mingw64`**。仅用于临时兼容；请尽快迁到 UCRT64。
 
 ### 6.5 注意
 
@@ -542,7 +545,7 @@ node script/cpp/packPlatformCxxPackage.js --local
 |------|----------|----------------|-----------|
 | Linux x64 | `@arkanalyzer/cxx-ast-parser-linux-x64` | `arkanalyzer-cxx-ast-parser-linux-x64-<version>.tgz` | `ubuntu-22.04` |
 | Linux arm64 | `@arkanalyzer/cxx-ast-parser-linux-arm64` | `arkanalyzer-cxx-ast-parser-linux-arm64-<version>.tgz` | `ubuntu-22.04-arm` |
-| macOS arm64 | `@arkanalyzer/cxx-ast-parser-darwin-arm64` | `arkanalyzer-cxx-ast-parser-darwin-arm64-<version>.tgz` | `macos-14` |
+| macOS arm64 | `@arkanalyzer/cxx-ast-parser-darwin-arm64` | `arkanalyzer-cxx-ast-parser-darwin-arm64-<version>.tgz` | `macos-15` |
 | Windows x64 | `@arkanalyzer/cxx-ast-parser-win32-x64` | `arkanalyzer-cxx-ast-parser-win32-x64-<version>.tgz` | `windows-2022` |
 
 **注意**：
@@ -554,7 +557,7 @@ node script/cpp/packPlatformCxxPackage.js --local
 
 ## 10. 常见问题
 
-- **CMake 找不到 LLVM**：先确认 `LLVM_DIR` 目录存在且包含 `LLVMConfig.cmake`；Linux 上优先使用 `llvm-config-19 --cmakedir` 输出；macOS 上确认 `brew --prefix llvm@19` 与 `PATH` 一致；Windows MSYS2 路线在 MINGW64 中用 `cygpath` 导出路径后在 PowerShell 构建。
+- **CMake 找不到 LLVM**：先确认 `LLVM_DIR` 目录存在且包含 `LLVMConfig.cmake`；Linux 上优先使用 `llvm-config-19 --cmakedir` 输出；macOS 上确认 `brew --prefix llvm@19` 与 `PATH` 一致；Windows MSYS2 路线在 UCRT64 中用 `cygpath` 导出路径后在 PowerShell 构建。
 - **`node_api.h not found`**：在仓库根执行 **`npm install`**（拉取 `node-api-headers`），或设置 **`NODE_API_INCLUDE_DIR`** 指向本机 Node 开发头文件目录（macOS / Windows 无 `/usr/include/node` 回退）。
 - **macOS 上 `clang` 版本不是 19**：Homebrew `llvm@19` 为 keg-only，需将 `$(brew --prefix llvm@19)/bin` 置于 `PATH` 前列，或显式设置 `LLVM_DIR` / `Clang_DIR`。
 - **Windows 上找不到 `astJsonDumper.node`**：确认是否使用 **Release** 配置；安装 **Ninja** 并将 MinGW `bin` 加入 `PATH`（MSYS2 路线）；脚本会尝试 `build\`、`build\Release\`、`build\x64\Release\` 等路径查找 **`.node`** 文件。

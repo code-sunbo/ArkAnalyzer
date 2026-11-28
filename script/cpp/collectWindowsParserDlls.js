@@ -41,7 +41,7 @@ const SYSTEM_DLL = new Set([
 
 function usage() {
     console.error(
-        'Usage: node script/cpp/collectWindowsParserDlls.js --node <astJsonDumper.node> --bin-dir <mingw64/bin> --out-dir <dir>',
+        'Usage: node script/cpp/collectWindowsParserDlls.js --node <astJsonDumper.node> --bin-dir <ucrt64/bin> --out-dir <dir>',
     );
     process.exit(2);
 }
